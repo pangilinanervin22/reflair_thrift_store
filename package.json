@@ -16,23 +16,23 @@
                 "@prisma/client": "^6.19.3",
                 "@uploadthing/react": "^7.3.3",
                 "bcryptjs": "^3.0.3",
-                "next": "^16.2.9",
+                "next": "^16.5.3",
                 "next-auth": "^4.24.14",
                 "react": "^19.2.7",
                 "react-dom": "^19.2.7",
                 "react-toastify": "^11.1.0",
                 "recharts": "^3.8.1",
                 "sass": "^1.101.0",
-                "sharp": "^0.35.1",
+                "sharp": "^0.35.6",
                 "uploadthing": "^7.7.4",
-                "zod": "^4.5.4"
+                "zod": "^4.6.7"
         },
         "devDependencies": {
                 "@types/node": "^25.9.3",
                 "@types/react": "^19.2.17",
                 "@types/react-dom": "^19.2.3",
                 "eslint": "^9.39.4",
-                "eslint-config-next": "^16.2.9",
+                "eslint-config-next": "^16.5.3",
                 "prisma": "^6.19.3",
                 "typescript": "^6.0.3",
                 "vitest": "^4.1.11"
