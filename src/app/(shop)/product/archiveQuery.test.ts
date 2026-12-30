@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { archiveOrderBy, archiveQuery } from "./archiveQuery";
+import { archiveHref, archiveOrderBy, readFilters } from "./archiveQuery";
 
 describe("archiveOrderBy", () => {
     it("sorts by the requested field first", () => {
@@ -20,16 +20,30 @@ describe("archiveOrderBy", () => {
     });
 });
 
-describe("archiveQuery", () => {
-    it("sets the search and sort, and starts again from the first page", () => {
-        expect(archiveQuery("page=3", { search: "denim", sort: "price_asc" })).toBe("search=denim&sort=price_asc");
+const read = (query: string) => {
+    const params = new URLSearchParams(query);
+    return readFilters((key) => params.get(key));
+};
+
+describe("readFilters", () => {
+    it("reads what is set and leaves the rest empty", () => {
+        expect(read("search=denim&sort=price_asc&category=men")).toEqual({
+            search: "denim", sort: "price_asc", category: "men", size: "", color: "", material: "",
+        });
     });
 
-    it("clears them when they are empty", () => {
-        expect(archiveQuery("search=denim&sort=price_asc", { search: "", sort: "" })).toBe("");
+    it("tidies hand-written values so they match the options", () => {
+        const filters = read("search=+denim+&size=Medium+&color=Light+Blue&material=CANVAS");
+        expect([filters.search, filters.size, filters.color, filters.material]).toEqual(["denim", "medium", "blue", "canvas"]);
+    });
+});
+
+describe("archiveHref", () => {
+    it("round-trips the filters and drops the page", () => {
+        expect(archiveHref(read("page=3&color=black&search=denim&size=small"))).toBe("/product?search=denim&size=small&color=black");
     });
 
-    it("keeps the other filters", () => {
-        expect(archiveQuery("category=men&color=black&search=denim", { search: "", sort: "" })).toBe("category=men&color=black");
+    it("is the plain archive when nothing is set", () => {
+        expect(archiveHref(read("page=2&size=&color="))).toBe("/product");
     });
 });

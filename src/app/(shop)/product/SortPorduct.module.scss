@@ -2,9 +2,10 @@
 
 .sort_product {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-end;
     justify-content: space-between;
-    gap: 32px;
+    column-gap: 32px;
     padding: 0 var(--gutter);
     border-top: 1px solid $hairline;
     border-bottom: 1px solid $hairline;
@@ -50,11 +51,67 @@
     }
 }
 
+// Second row: one select per filter
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: clamp(20px, 3vw, 44px);
+    flex-basis: 100%;
+    border-top: 1px solid $hairline;
+}
+
+.filter_field {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    min-width: 0;
+
+    label {
+        @include label(10px, 0.26em);
+        color: $gray;
+    }
+
+    select {
+        @include label(11px, 0.12em);
+        min-width: 0;
+        padding: 4px 0;
+        background: transparent;
+        color: $ink;
+        cursor: pointer;
+    }
+}
+
+.clear {
+    @include label(10px, 0.2em);
+    margin-left: auto;
+    padding-bottom: 2px;
+    border-bottom: 1px solid $ink;
+}
+
 @media (max-width: 560px) {
     .sort_product {
         flex-direction: column;
         align-items: stretch;
-        gap: 0;
+    }
+
+    .filters {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        column-gap: 24px;
+    }
+
+    .filter_field {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+    }
+
+    .clear {
+        grid-column: 1 / -1;
+        justify-self: start;
+        margin: 4px 0 14px;
     }
 
     .search_field {

@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client";
+import { facetTags } from "./facets";
 
 // Type-only Prisma import: SortProduct (a client component) shares this module.
 
@@ -23,14 +24,25 @@ export function archiveOrderBy(sort: string | undefined): Prisma.ProductOrderByW
     }
 }
 
-/**
- * The query string after changing the search or sort. Other filters (category,
- * material, color) are kept; `page` is dropped because the results changed.
- */
-export function archiveQuery(current: string, { search, sort }: { search: string; sort: string }): string {
-    const next = new URLSearchParams(current);
-    if (search) next.set("search", search); else next.delete("search");
-    if (sort) next.set("sort", sort); else next.delete("sort");
-    next.delete("page");
-    return next.toString();
+export const FILTER_KEYS = ["search", "sort", "category", "size", "color", "material"] as const;
+export type Filters = Record<(typeof FILTER_KEYS)[number], string>;
+
+/** The active filters, read from the URL ("" = not set) and tidied so they match the options on offer. */
+export function readFilters(get: (key: string) => string | null | undefined): Filters {
+    return {
+        search: get("search")?.trim() ?? "",
+        sort: get("sort") ?? "",
+        category: get("category") ?? "",
+        size: facetTags("size", get("size") ?? "")[0] ?? "",
+        color: facetTags("color", get("color") ?? "")[0] ?? "",
+        material: facetTags("material", get("material") ?? "")[0] ?? "",
+    };
+}
+
+/** The archive URL for a set of filters. No `page`: other filters mean other results. */
+export function archiveHref(filters: Filters): string {
+    const params = new URLSearchParams();
+    for (const key of FILTER_KEYS) if (filters[key]) params.set(key, filters[key]);
+    const query = params.toString();
+    return query ? "/product?" + query : "/product";
 }

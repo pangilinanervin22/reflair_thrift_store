@@ -2,7 +2,8 @@ import prisma from "@/db/prisma";
 import style from "./page.module.scss";
 import { Product } from "./Product";
 import SortProduct from "./SortProduct";
-import { archiveOrderBy } from "./archiveQuery";
+import { FILTER_KEYS, archiveHref, archiveOrderBy, readFilters } from "./archiveQuery";
+import { FACETS, facetOptions, facetWhere, matchesFacets } from "./facets";
 import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -21,7 +22,7 @@ const first = (value: string | string[] | undefined): string | undefined =>
 export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
   const params = await searchParams;
   const search = first(params.search)?.trim();
-  const filtered = ["search", "sort", "category", "material", "color", "page"].some((key) => first(params[key]));
+  const filtered = [...FILTER_KEYS, "page"].some((key) => first(params[key]));
   return {
     title: search ? "Search: " + search : "All pieces",
     description: "Every piece currently in the ReFlair archive — one of each, sourced once and sold once.",
@@ -33,43 +34,40 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
 
 export default async function ProductAllPage({ searchParams }: PageProps) {
   const params = await searchParams;
-  const search = first(params.search)?.trim();
-  const sort = first(params.sort);
-  const category = first(params.category);
-  const material = first(params.material);
-  const color = first(params.color);
+  const filters = readFilters((key) => first(params[key]));
+  const { search, category } = filters;
   const page = Math.max(1, parseInt(first(params.page) ?? "1", 10) || 1);
 
   const contains = (value: string): Prisma.StringFilter => ({ contains: value, mode: "insensitive" });
-  const where: Prisma.ProductWhereInput = {
+  const inScope: Prisma.ProductWhereInput = {
     order: null, // sold pieces leave the archive
     ...(category ? { category } : {}),
-    ...(material ? { material } : {}),
-    ...(color ? { color } : {}),
     ...(search ? { OR: [{ name: contains(search) }, { material: contains(search) }, { color: contains(search) }] } : {}),
   };
 
-  const [total, products] = await Promise.all([
-    prisma.product.count({ where }),
+  // One small row per piece in scope: feeds the filter options, their counts and
+  // the total. The listing only has to wait for it when such a filter is active.
+  const facetRowsQuery = prisma.product.findMany({ where: inScope, select: { size: true, color: true, material: true } });
+  const where = FACETS.some((facet) => filters[facet])
+    ? { ...inScope, ...facetWhere(await facetRowsQuery, filters) }
+    : inScope;
+
+  const [facetRows, products] = await Promise.all([
+    facetRowsQuery,
     prisma.product.findMany({
       where,
-      orderBy: archiveOrderBy(sort),
+      orderBy: archiveOrderBy(filters.sort),
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
   ]);
+  const total = facetRows.filter((row) => matchesFacets(row, filters)).length;
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  // Pager links keep every other filter and only change `page`
+  // Pager links keep every filter and only change `page`
   const pageHref = (target: number) => {
-    const next = new URLSearchParams();
-    for (const [key, value] of Object.entries(params)) {
-      const single = first(value);
-      if (single && key !== "page") next.set(key, single);
-    }
-    if (target > 1) next.set("page", String(target));
-    const query = next.toString();
-    return query ? "/product?" + query : "/product";
+    const href = archiveHref(filters);
+    return target > 1 ? href + (href.includes("?") ? "&" : "?") + "page=" + target : href;
   };
 
   return (
@@ -77,12 +75,12 @@ export default async function ProductAllPage({ searchParams }: PageProps) {
       <header className={style.page_head}>
         <p className={style.eyebrow}>The Archive</p>
         <h1>All pieces</h1>
-        <p className={style.count}>
+        <p className={style.count} role="status">
           {total} {total === 1 ? "piece" : "pieces"}
         </p>
       </header>
       <Suspense fallback={null}>
-        <SortProduct />
+        <SortProduct options={facetOptions(facetRows, filters)} />
       </Suspense>
       <div className={style.product_container}>
         {products.length ? products.map((product, i) => (
@@ -91,7 +89,7 @@ export default async function ProductAllPage({ searchParams }: PageProps) {
           <div className={style.no_item}>
             <p className={style.eyebrow}>Nothing found</p>
             <h2>The archive holds no such piece.</h2>
-            <p>Try checking your spelling, or use more general terms.</p>
+            <p>Try fewer filters, or a more general search.</p>
             <Link href="/product" className={style.back_button}>Continue shopping</Link>
           </div>}
       </div>
