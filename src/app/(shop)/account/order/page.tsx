@@ -97,8 +97,10 @@ export default async function OrderPage({ searchParams, }: PageProps) {
                             {order.order_status === "cancelled" && order.cancel_reason && <p>{order.cancel_reason}</p>}
                             {order.order_status === "pending" && <CancelOrderButton order_id={order.id} />}
                             {order.order_status === "processing" && <p>Being prepared</p>}
-                            {order.order_status === "shipped" && order.ship_date && <p>Shipped {formatDateString(order.ship_date)}</p>}
-                            {order.order_status === "received" && order.ship_date && <p>Received {formatDateString(order.ship_date)}</p>}
+                            {/* Only the ship date is recorded; "received" itself is shown by the status above */}
+                            {(order.order_status === "shipped" || order.order_status === "received") && order.ship_date && (
+                                <p>Shipped {formatDateString(order.ship_date)}</p>
+                            )}
                         </div>
                     </div>
                 )) :

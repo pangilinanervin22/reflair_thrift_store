@@ -24,6 +24,16 @@ export const isTerminalStatus = (status: OrderStatus): boolean =>
     ORDER_TRANSITIONS[status].length === 0;
 
 /**
+ * Why an order can't be deleted, or null when it can. Deleting releases the
+ * order's pieces for sale, which is only right while the shop still has them.
+ */
+export function deleteBlockedReason(status: OrderStatus): string | null {
+    if (status === "received") return "Received orders can't be deleted — their pieces would go back on sale";
+    if (status === "shipped") return "This order has shipped. Cancel it first if its pieces came back";
+    return null;
+}
+
+/**
  * Customers may only cancel an order that is still pending; admins follow the
  * transition table. Cancelling (by anyone) releases the order's pieces back to
  * the archive — see OrderAction.ts.

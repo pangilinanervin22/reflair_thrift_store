@@ -8,7 +8,7 @@ import { requireAdmin, requireUser } from "./auth";
 import { fail, ok, type ActionResult } from "./actionResult";
 import { ObjectIdSchema, firstIssue } from "./schemas/common";
 import { OrderAdminUpdateSchema, type OrderAdminUpdateInput } from "./schemas/order";
-import { canTransition } from "./orderStatus";
+import { canTransition, deleteBlockedReason } from "./orderStatus";
 import { SHIPPING_FEE } from "./constants";
 import { snapshotItems } from "./orderItems";
 
@@ -20,17 +20,27 @@ class CheckoutRace extends Error {
     }
 }
 
+const ORDER_CHANGED = "This order just changed. Refresh the page and try again";
+
+/** The order no longer has the status we read (P2025), or a concurrent write won (P2034). */
+const changedMeanwhile = (error: unknown): boolean =>
+    error instanceof Prisma.PrismaClientKnownRequestError && (error.code === "P2025" || error.code === "P2034");
+
 function revalidateOrderViews() {
     revalidatePath('/account/order');
     revalidatePath('/admin/order');
     revalidatePath('/admin/order/[slug]', 'page');
 }
 
-/** Sets an order's status (and ship date / cancel reason) and, when cancelling, releases its pieces — atomically. */
-async function applyStatus(orderId: string, status: OrderStatus, shipDate?: Date, cancelReason?: string) {
+/**
+ * Sets an order's status (and ship date / cancel reason) and, when cancelling, releases its pieces — atomically.
+ * `from` is the status the caller based its decision on: if someone else changed the order in the meantime
+ * nothing matches, the transaction rolls back and changedMeanwhile() recognises the error.
+ */
+async function applyStatus(orderId: string, from: OrderStatus, status: OrderStatus, shipDate?: Date, cancelReason?: string) {
     const ops: Prisma.PrismaPromise<unknown>[] = [
         prisma.order.update({
-            where: { id: orderId },
+            where: { id: orderId, order_status: from },
             data: {
                 order_status: status,
                 ...(shipDate ? { ship_date: shipDate } : {}),
@@ -167,10 +177,11 @@ export async function OrderCancelAction(order_id: string): Promise<ActionResult>
         if (!canTransition(order.order_status, "cancelled", "customer"))
             return fail("A " + order.order_status + " order can no longer be cancelled", "CONFLICT");
 
-        await applyStatus(order.id, "cancelled", undefined, "Cancelled by customer");
+        await applyStatus(order.id, order.order_status, "cancelled", undefined, "Cancelled by customer");
         released = true;
         return ok("Order cancelled — the pieces are back in the archive");
     } catch (error) {
+        if (changedMeanwhile(error)) return fail(ORDER_CHANGED, "CONFLICT");
         console.error("OrderCancelAction failed", error);
         return fail("The order could not be cancelled");
     } finally {
@@ -206,10 +217,11 @@ export async function OrderUpdateAction(order_id: string, input: OrderAdminUpdat
             if (shipDate < orderDay) return fail("The ship date can't be before the order date", "VALIDATION");
         }
 
-        await applyStatus(order.id, status, shipDate, cancel_reason || undefined);
+        await applyStatus(order.id, order.order_status, status, shipDate, cancel_reason || undefined);
         released = status === "cancelled" && order.order_status !== "cancelled";
         return ok("Order updated");
     } catch (error) {
+        if (changedMeanwhile(error)) return fail(ORDER_CHANGED, "CONFLICT");
         console.error("OrderUpdateAction failed", error);
         return fail("The order could not be updated");
     } finally {
@@ -218,27 +230,35 @@ export async function OrderUpdateAction(order_id: string, input: OrderAdminUpdat
     }
 }
 
-// Admin: hard-delete an order, releasing its pieces atomically.
+// Admin: hard-delete an order, releasing its pieces atomically. Refused once the
+// pieces have left the shop — releasing those would sell them a second time.
 export async function OrderDeleteAction(order_id: string): Promise<ActionResult> {
     const auth = await requireAdmin();
     if (!auth.ok) return auth.failure;
     if (!ObjectIdSchema.safeParse(order_id).success) return fail("Invalid order", "VALIDATION");
 
+    let released = false;
     try {
-        const order = await prisma.order.findUnique({ where: { id: order_id }, select: { id: true } });
+        const order = await prisma.order.findUnique({ where: { id: order_id }, select: { id: true, order_status: true } });
         if (!order) return fail("Order not found", "NOT_FOUND");
+        const blocked = deleteBlockedReason(order.order_status);
+        if (blocked) return fail(blocked, "CONFLICT");
 
         await prisma.$transaction([
             prisma.product.updateMany({ where: { order_id: order.id }, data: { order_id: null } }),
-            prisma.order.delete({ where: { id: order.id } }),
+            // The status is part of the filter: if the order ships in the
+            // meantime nothing matches and the whole transaction rolls back.
+            prisma.order.delete({ where: { id: order.id, order_status: order.order_status } }),
         ]);
+        released = true;
         return ok("Order deleted");
     } catch (error) {
+        if (changedMeanwhile(error)) return fail(ORDER_CHANGED, "CONFLICT");
         console.error("OrderDeleteAction failed", error);
         return fail("The order could not be deleted");
     } finally {
         revalidateOrderViews();
         // Released pieces return to the storefront listings
-        revalidateStorefront();
+        if (released) revalidateStorefront();
     }
 }

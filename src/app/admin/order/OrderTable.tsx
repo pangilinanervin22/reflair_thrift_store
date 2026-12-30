@@ -11,6 +11,7 @@ import { toast } from "react-toastify";
 import StatusSpan from "@/components/status/StatusSpan";
 import SortOrder from "./SortOrderAdmin";
 import { formatPeso } from "@/utils/formatPrice";
+import { deleteBlockedReason } from "@/lib/orderStatus";
 
 export type OrderRow = Order & { account: { name: string; email: string } | null };
 
@@ -40,6 +41,12 @@ export default function OrderTable({ data, status }: { data: OrderRow[], status:
     const [pendingId, setPendingId] = useState<string | null>(null);
     const router = useRouter();
 
+    const askDelete = (row: OrderRow) => {
+        const blocked = deleteBlockedReason(row.order_status);
+        if (blocked) toast.error(blocked, { toastId: "orderDeleteBlocked", autoClose: 4000 });
+        else setPendingId(row.id);
+    }
+
     const handleDelete = async () => {
         if (!pendingId) return;
         const loading = toast.loading("Deleting order…");
@@ -62,7 +69,7 @@ export default function OrderTable({ data, status }: { data: OrderRow[], status:
                 isEditable={true}
                 structure={content}
                 handleUpdate={(row) => router.push("/admin/order/" + row.id)}
-                handleDelete={(row) => setPendingId(row.id)}
+                handleDelete={askDelete}
             />
         </div>
     );

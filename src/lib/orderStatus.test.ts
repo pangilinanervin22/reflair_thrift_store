@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ORDER_STATUSES, ORDER_TRANSITIONS, canTransition, isTerminalStatus } from "./orderStatus";
+import { ORDER_STATUSES, ORDER_TRANSITIONS, canTransition, deleteBlockedReason, isTerminalStatus } from "./orderStatus";
+
+describe("deleteBlockedReason", () => {
+    it("blocks deletion once the pieces have left the shop", () => {
+        const deletable = ORDER_STATUSES.filter((status) => deleteBlockedReason(status) === null);
+        expect(deletable).toEqual(["pending", "processing", "cancelled"]);
+    });
+});
 
 describe("canTransition", () => {
     it("lets a customer cancel only a pending order", () => {
