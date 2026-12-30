@@ -15,7 +15,11 @@ export default async function LikePage() {
 
     const like = await prisma.like.findUnique({
         where: { account_id: user.id },
-        include: { product: true },
+        select: {
+            product: {
+                select: { id: true, name: true, price: true, image: true, size: true, order: { select: { id: true } } },
+            },
+        },
     });
 
     const product = like?.product ?? [];
@@ -39,7 +43,7 @@ export default async function LikePage() {
             </header>
             <div className={style.product_container}>
                 {product.map((item) => (
-                    <article className={style.product_card} key={item.id}>
+                    <article className={item.order ? style.product_card + " " + style.sold : style.product_card} key={item.id}>
                         <Link href={"/product/" + item.id} className={style.frame}>
                             <Image
                                 src={item.image}
@@ -52,10 +56,10 @@ export default async function LikePage() {
                         <div className={style.description}>
                             <h3>{item.name}</h3>
                             <p>Size {item.size}</p>
-                            <p className={style.price}>{formatPeso(item.price)}</p>
+                            <p className={style.price}>{item.order ? "Sold" : formatPeso(item.price)}</p>
                         </div>
                         <div className={style.actions_container}>
-                            <AddCartButton item_id={item.id} className={style.cart}>Add to bag</AddCartButton>
+                            {!item.order && <AddCartButton item_id={item.id} className={style.cart}>Add to bag</AddCartButton>}
                             <RemoveLikeButton item_id={item.id} className={style.remove}>Remove</RemoveLikeButton>
                         </div>
                     </article>

@@ -6,6 +6,7 @@ import Link from 'next/link';
 import style from './page.module.scss';
 import { getSessionUser } from '@/lib/auth';
 import { SHIPPING_FEE } from '@/lib/constants';
+import { splitBag } from '@/lib/bag';
 import { formatPeso } from "@/utils/formatPrice";
 
 export default async function CheckoutPage() {
@@ -17,15 +18,21 @@ export default async function CheckoutPage() {
         // Only what this page shows — never the password hash
         select: {
             name: true, contact: true, city: true, barangay: true, address: true,
-            cart: { select: { product: true } },
+            cart: {
+                select: {
+                    product: {
+                        select: { id: true, name: true, price: true, image: true, size: true, order: { select: { id: true } } },
+                    },
+                },
+            },
         },
     });
     if (!account) redirect("/login");
 
-    const items = account.cart?.product ?? [];
-    if (items.length === 0) redirect("/account/cart");
+    const { available: items, sold, subtotal } = splitBag(account.cart?.product ?? []);
+    // The bag explains what sold and lets the customer remove it
+    if (items.length === 0 || sold.length > 0) redirect("/account/cart");
 
-    const subtotal = items.reduce((acc, item) => acc + item.price, 0);
     const missing = [
         !account.contact && "contact number",
         !account.barangay && "barangay",

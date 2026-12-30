@@ -94,6 +94,19 @@
   border-left: 0;
 }
 
+// Sold to someone else since it was saved: only "Remove" is left
+.sold {
+  .frame img {
+    filter: grayscale(1);
+    opacity: 0.45;
+  }
+
+  .actions_container > * {
+    width: 100%;
+    border-left: 1px solid $ink;
+  }
+}
+
 .no_item {
   display: flex;
   align-items: flex-start;

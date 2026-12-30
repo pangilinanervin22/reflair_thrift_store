@@ -104,6 +104,12 @@
   }
 }
 
+// Sold to someone else while it sat in this bag
+.sold .description .thumb img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+
 .checkout {
   display: flex;
   flex-direction: column;
@@ -123,6 +129,21 @@
 
     p {
       @include serif(26px, 500);
+    }
+  }
+
+  .notice {
+    max-width: 44ch;
+    padding: 12px 14px;
+    border: 1px solid $ink;
+    font-size: 13px;
+    line-height: 1.7;
+    font-family: var(--font-sans);
+    color: $ink;
+
+    a {
+      color: $ink;
+      border-bottom: 1px solid $ink;
     }
   }
 
