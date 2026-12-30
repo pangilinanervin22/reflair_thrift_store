@@ -5,8 +5,7 @@ const name = z.string().trim()
     .max(60, "Name must be at most 60 characters");
 
 // Registration. The email is lower-cased here (new accounts only — existing
-// accounts keep whatever casing they were created with, and login compares
-// the address exactly as typed).
+// accounts keep whatever casing they were created with; see loginEmails).
 export const RegisterSchema = z.object({
     name,
     email: z.email("Enter a valid email address").max(254).transform((value) => value.toLowerCase()),
@@ -20,6 +19,12 @@ export const LoginSchema = z.object({
     email: z.email(),
     password: z.string().min(1),
 });
+
+/**
+ * Addresses to look up at sign-in, in order: exactly as typed (accounts that
+ * predate lower-casing), then lower-cased (how registration stores them).
+ */
+export const loginEmails = (email: string): string[] => [...new Set([email, email.toLowerCase()])];
 
 // Delivery details a customer can edit. No email (identity is the session) and
 // no city (delivery is Bacoor-only; the server sets it).

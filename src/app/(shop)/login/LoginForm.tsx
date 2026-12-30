@@ -7,12 +7,13 @@ import style from './page.module.scss';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 import Image from 'next/image';
+import { safeCallbackPath } from '@/utils/callbackUrl';
 
 // Where to go after signing in. Read from window (not useSearchParams) so this
 // page stays fully static; only same-origin paths are honoured.
 function readCallbackUrl(): string {
     const raw = new URLSearchParams(window.location.search).get('callbackUrl');
-    return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : '/account';
+    return safeCallbackPath(raw, window.location.origin);
 }
 
 export default function LoginForm() {

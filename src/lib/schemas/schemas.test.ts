@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ObjectIdSchema } from "./common";
 import { ProductInputSchema } from "./product";
-import { AccountUpdateSchema, RegisterSchema } from "./account";
+import { AccountUpdateSchema, LoginSchema, RegisterSchema, loginEmails } from "./account";
 import { OrderAdminUpdateSchema } from "./order";
 
 const validProduct = {
@@ -48,6 +48,20 @@ describe("RegisterSchema", () => {
         expect(parsed.email).toBe("ann@example.com");
         expect(RegisterSchema.safeParse({ name: "Ann Lee", email: "ann@example.com", password: "short" }).success).toBe(false);
         expect(RegisterSchema.safeParse({ name: "A", email: "ann@example.com", password: "longenough" }).success).toBe(false);
+    });
+});
+
+describe("loginEmails", () => {
+    it("finds the account whatever casing was typed at registration", () => {
+        const typed = "Ann@Example.com";
+        const stored = RegisterSchema.parse({ name: "Ann Lee", email: typed, password: "longenough" }).email;
+        const { email } = LoginSchema.parse({ email: typed, password: "longenough" });
+        expect(loginEmails(email)).toContain(stored);
+    });
+
+    it("tries the exact address first, for accounts stored with capitals", () => {
+        expect(loginEmails("Ann@Example.com")).toEqual(["Ann@Example.com", "ann@example.com"]);
+        expect(loginEmails("ann@example.com")).toEqual(["ann@example.com"]);
     });
 });
 

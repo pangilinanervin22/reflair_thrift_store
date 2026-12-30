@@ -1,8 +1,9 @@
 import prisma from "@/db/prisma";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
+import type { Account } from "@prisma/client";
 import type { NextAuthOptions } from "next-auth";
-import { LoginSchema } from "@/lib/schemas/account";
+import { LoginSchema, loginEmails } from "@/lib/schemas/account";
 
 export const authOptions: NextAuthOptions = {
     secret: process.env.NEXTAUTH_SECRET,
@@ -23,7 +24,11 @@ export const authOptions: NextAuthOptions = {
                 const { email, password } = parsed.data;
 
                 try {
-                    const user = await prisma.account.findUnique({ where: { email } });
+                    let user: Account | null = null;
+                    for (const candidate of loginEmails(email)) {
+                        user = await prisma.account.findUnique({ where: { email: candidate } });
+                        if (user) break;
+                    }
                     if (!user) return null;
 
                     const passwordsMatch = await bcrypt.compare(password, user.password);
