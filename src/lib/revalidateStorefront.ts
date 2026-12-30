@@ -14,5 +14,7 @@ export function revalidateStorefront() {
     revalidatePath('/product/men');
     revalidatePath('/product/women');
     revalidatePath('/product/shoes');
-    revalidatePath('/product/[slug]', 'page');
+    // With a type, the path is the page FILE, so the route group is required:
+    // '/product/[slug]' matches nothing and fails silently.
+    revalidatePath('/(shop)/product/[slug]', 'page');
 }

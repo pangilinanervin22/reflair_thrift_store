@@ -2,6 +2,7 @@ import prisma from "@/db/prisma";
 import style from "./page.module.scss";
 import { Product } from "./Product";
 import SortProduct from "./SortProduct";
+import { archiveOrderBy } from "./archiveQuery";
 import { Prisma } from "@prisma/client";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -52,7 +53,7 @@ export default async function ProductAllPage({ searchParams }: PageProps) {
     prisma.product.count({ where }),
     prisma.product.findMany({
       where,
-      orderBy: getOrderBy(sort),
+      orderBy: archiveOrderBy(sort),
       skip: (page - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
     }),
@@ -107,20 +108,4 @@ export default async function ProductAllPage({ searchParams }: PageProps) {
       )}
     </section>
   );
-}
-
-function getOrderBy(sortParam: string | undefined): Prisma.ProductOrderByWithRelationInput {
-  switch (sortParam) {
-    case 'price_asc':
-      return { price: 'asc' };
-    case 'price_desc':
-      return { price: 'desc' };
-    case 'name_asc':
-      return { name: 'asc' };
-    case 'name_desc':
-      return { name: 'desc' };
-    default:
-      // "Featured" = newest first. Paging needs a stable order.
-      return { createdAt: 'desc' };
-  }
 }
