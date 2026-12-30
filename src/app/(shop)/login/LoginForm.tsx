@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { toast } from 'react-toastify';
 import Image from 'next/image';
 import { safeCallbackPath } from '@/utils/callbackUrl';
+import { loginErrorMessage } from '@/lib/loginLimits';
 
 // Where to go after signing in. Read from window (not useSearchParams) so this
 // page stays fully static; only same-origin paths are honoured.
@@ -31,6 +32,7 @@ export default function LoginForm() {
         if (submitting) return;
 
         setSubmitting(true);
+        toast.dismiss(); // the last attempt's message, or retries pile up over the form
         const loading = toast.loading('Signing you in…');
 
         try {
@@ -50,8 +52,7 @@ export default function LoginForm() {
                 router.push(readCallbackUrl());
                 router.refresh();
             } else {
-                // One generic message — never reveal whether the email exists
-                toast.update(loading, { render: 'Invalid email or password', type: 'error', autoClose: 2500, isLoading: false });
+                toast.update(loading, { render: loginErrorMessage(res?.error), type: 'error', autoClose: 4000, isLoading: false });
             }
         } catch {
             toast.update(loading, { render: 'Something went wrong. Please try again.', type: 'error', autoClose: 2500, isLoading: false });

@@ -4,6 +4,16 @@ import bcrypt from "bcryptjs";
 import type { Account } from "@prisma/client";
 import type { NextAuthOptions } from "next-auth";
 import { LoginSchema, loginEmails } from "@/lib/schemas/account";
+import { clientIp, tooManyAttempts } from "@/lib/loginLimits";
+import { countLoginAttempt, forgiveLoginAttempt } from "@/lib/loginThrottle";
+
+async function findLoginAccount(email: string): Promise<Account | null> {
+    for (const candidate of loginEmails(email)) {
+        const account = await prisma.account.findUnique({ where: { email: candidate } });
+        if (account) return account;
+    }
+    return null;
+}
 
 export const authOptions: NextAuthOptions = {
     secret: process.env.NEXTAUTH_SECRET,
@@ -18,28 +28,35 @@ export const authOptions: NextAuthOptions = {
                 email: { label: "Email", type: "email" },
                 password: { label: "Password", type: "password" },
             },
-            async authorize(credentials) {
+            async authorize(credentials, req) {
                 const parsed = LoginSchema.safeParse(credentials);
                 if (!parsed.success) return null;
                 const { email, password } = parsed.data;
+                const ip = clientIp(req.headers);
+                let retryAt: Date | null;
 
                 try {
-                    let user: Account | null = null;
-                    for (const candidate of loginEmails(email)) {
-                        user = await prisma.account.findUnique({ where: { email: candidate } });
-                        if (user) break;
+                    let user: Account | null;
+                    [retryAt, user] = await Promise.all([countLoginAttempt(email, ip), findLoginAccount(email)]);
+
+                    if (!retryAt) {
+                        if (!user) return null;
+
+                        const passwordsMatch = await bcrypt.compare(password, user.password);
+                        if (!passwordsMatch) return null;
+
+                        forgiveLoginAttempt(email, ip);
+                        return { id: user.id, name: user.name, email: user.email, role: user.role };
                     }
-                    if (!user) return null;
-
-                    const passwordsMatch = await bcrypt.compare(password, user.password);
-                    if (!passwordsMatch) return null;
-
-                    return { id: user.id, name: user.name, email: user.email, role: user.role };
                 } catch (error) {
                     // Never surface a database error through the sign-in flow
                     console.error("authorize failed", error);
                     return null;
                 }
+
+                // Same answer whether or not the account exists or the password was right.
+                // Thrown, because that is how next-auth passes a reason to the form.
+                throw new Error(tooManyAttempts(retryAt));
             },
         }),
     ],

@@ -5,6 +5,7 @@ import { signIn } from "next-auth/react";
 import style from './page.module.scss';
 import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
+import { loginErrorMessage } from '@/lib/loginLimits';
 
 export default function AdminLoginForm() {
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -15,6 +16,7 @@ export default function AdminLoginForm() {
         if (isSubmitting) return;
 
         setIsSubmitting(true);
+        toast.dismiss(); // the last attempt's message, or retries pile up over the form
         const loading = toast.loading("Signing you in…");
 
         try {
@@ -33,8 +35,7 @@ export default function AdminLoginForm() {
                 toast.update(loading, { render: "Signed in", type: "success", autoClose: 1500, isLoading: false });
                 router.refresh(); // admin/layout re-renders with the session
             } else {
-                // One generic message — never reveal whether the email exists
-                toast.update(loading, { render: "Invalid email or password", type: "error", autoClose: 2500, isLoading: false });
+                toast.update(loading, { render: loginErrorMessage(res?.error), type: "error", autoClose: 4000, isLoading: false });
             }
         } catch {
             toast.update(loading, { render: "Something went wrong. Please try again.", type: "error", autoClose: 2500, isLoading: false });

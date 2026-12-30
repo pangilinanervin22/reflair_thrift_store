@@ -61,7 +61,6 @@ export default function RootLayout({
         <ToastContainer
           position="bottom-center"
           autoClose={2000}
-          limit={3}
           hideProgressBar
         />
         <DemoBadge />

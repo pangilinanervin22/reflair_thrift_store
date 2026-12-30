@@ -113,6 +113,15 @@ model Like {
   account    Account   @relation(fields: [account_id], references: [id])
 }
 
+/// Sign-in attempt counters (src/lib/loginThrottle.ts). The id is a keyed hash of
+/// the email and/or IP, so neither is stored. Rows are temporary and safe to
+/// delete: that lifts any sign-in block.
+model LoginThrottle {
+  id      String   @id @map("_id")
+  count   Int
+  resetAt DateTime
+}
+
 enum OrderStatus {
   pending
   processing
