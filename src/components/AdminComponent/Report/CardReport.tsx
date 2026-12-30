@@ -4,14 +4,13 @@ import IconCart_svg from "@/assets/IconCart_svg";
 import IconProfile_svg from "@/assets/IconProfile_svg";
 import prisma from "@/db/prisma";
 import { formatPeso } from "@/utils/formatPrice";
+import { manilaMonthStart } from "@/utils/manilaMonth";
 
 export default async function CardReport() {
     // Computed per request — module-scope dates would go stale on a warm
     // serverless instance and keep reporting last month.
     const now = new Date();
     const monthLabel = new Intl.DateTimeFormat("en-PH", { month: "long", timeZone: "Asia/Manila" }).format(now);
-    const firstOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    const firstOfNextMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
     const [total_product, total_account, totalSales] = await Promise.all([
         prisma.product.count({ where: { order: null } }),
@@ -20,7 +19,7 @@ export default async function CardReport() {
             _sum: { total_price: true },
             where: {
                 order_status: 'received',
-                order_date: { gte: firstOfMonth, lt: firstOfNextMonth },
+                order_date: { gte: manilaMonthStart(now), lt: manilaMonthStart(now, 1) },
             },
         }),
     ]);

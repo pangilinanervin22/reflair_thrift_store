@@ -101,26 +101,26 @@
         border-radius: 50%;
         border: 1px solid $hairline;
         filter: grayscale(1);
-        cursor: pointer;
     }
 }
 
-.dropdown_container {
-    z-index: 10;
-    background: $white;
-    border: 1px solid $hairline;
-    box-shadow: 0 18px 40px rgba($ink, 0.12);
+.sign_out {
+    @include label(10px, 0.18em);
+    color: $gray;
+    padding: 10px 0;
+    white-space: nowrap;
+    transition: color $quick ease;
 
-    .dropdown_item {
-        @include label(10px, 0.22em);
-        padding: 14px 28px;
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background $quick ease, color $quick ease;
+    &:hover {
+        color: $ink;
+    }
+}
 
-        &:hover {
-            background: $ink;
-            color: $paper;
-        }
+// Narrow screens: the links and "Sign out" matter more than who is signed in
+@media (max-width: 768px) {
+
+    .user h5,
+    .user img {
+        display: none;
     }
 }

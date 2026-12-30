@@ -1,6 +1,7 @@
 import ReportPage, { type CategoryCounts } from "@/components/AdminComponent/Report";
 import prisma from "@/db/prisma";
 import { PRODUCT_CATEGORIES, type ProductCategory } from "@/lib/constants";
+import { manilaMonthStart } from "@/utils/manilaMonth";
 
 export interface SalesData {
     month: string;
@@ -40,9 +41,7 @@ export default async function AdminDashboardPage() {
 // Received orders bucketed by calendar month (Philippine time), oldest → newest,
 // for the last twelve months.
 async function getSalesData(): Promise<SalesData[]> {
-    const since = new Date();
-    since.setUTCMonth(since.getUTCMonth() - 11, 1);
-    since.setUTCHours(0, 0, 0, 0);
+    const since = manilaMonthStart(new Date(), -11);
 
     const orders = await prisma.order.findMany({
         where: { order_status: "received", order_date: { gte: since } },
