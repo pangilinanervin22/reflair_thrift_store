@@ -458,8 +458,17 @@
     grid-template-columns: 1fr;
   }
 
-  .hero_image:last-child {
+  // Lazy-loaded, so phones never download it
+  .hero_image:first-child {
     display: none;
+  }
+
+  // The text sits on the figure here, not between two photos — it needs more shade
+  .hero_image::after {
+    background: linear-gradient(to top,
+        rgba($ink, 0.7) 0%,
+        rgba($ink, 0.5) 60%,
+        rgba($ink, 0.2) 100%);
   }
 
   .journal_grid {

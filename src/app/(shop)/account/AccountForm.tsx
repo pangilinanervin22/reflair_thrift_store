@@ -24,6 +24,9 @@ interface AccountFormProps {
 export default function AccountForm({ user, barangay }: AccountFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const router = useRouter();
+    // Nothing is preselected unless it was saved before (and is still on the
+    // list) — a default would be easy to submit as the wrong address.
+    const savedBarangay = barangay.some((item) => item.name === user.barangay) ? user.barangay ?? "" : "";
 
     async function FormAction(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -96,8 +99,9 @@ export default function AccountForm({ user, barangay }: AccountFormProps) {
                     </div>
                     <div>
                         <label htmlFor="barangay">Barangay</label>
-                        <select name="barangay" id="barangay" defaultValue={user.barangay || "Molino VI"} required>
-                            {barangay?.map((item) => (
+                        <select name="barangay" id="barangay" defaultValue={savedBarangay} required>
+                            <option value="" disabled>Select your barangay</option>
+                            {barangay.map((item) => (
                                 <option key={item.code} value={item.name}>{item.name}</option>
                             ))}
                         </select>

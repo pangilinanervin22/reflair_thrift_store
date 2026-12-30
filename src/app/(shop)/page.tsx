@@ -83,15 +83,16 @@ export default function ShopMainPage() {
                             src="/assets/images/intro_1.webp"
                             fill
                             sizes="50vw"
-                            priority
                             alt="Archive editorial — look one"
                         />
                     </div>
+                    {/* The only look phones show (the first file is 620px wide). Cropped to a
+                        tall box there, so the photo is drawn wider than the screen. */}
                     <div className={style.hero_image}>
                         <Image
                             src="/assets/images/intro_2.webp"
                             fill
-                            sizes="50vw"
+                            sizes="(max-width: 600px) 150vw, 50vw"
                             priority
                             alt="Archive editorial — look two"
                         />

@@ -53,6 +53,13 @@ body {
   overflow-x: clip;
 }
 
+// Room for the demo notice, a fixed bar on phones (DemoBadge.module.scss)
+@media (max-width: 600px) {
+  body {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+
 // ── Typography ──────────────────────────────
 
 h1,
